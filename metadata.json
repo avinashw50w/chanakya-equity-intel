@@ -1,0 +1,6 @@
+{
+  "name": "Indian Stock Investment Dashboard",
+  "description": "Comprehensive long-term Indian stock market dashboard with a Gemini-powered FII/DII and macro recommendation engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
