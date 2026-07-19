@@ -39,7 +39,7 @@ import { mockGlobalAlerts } from "./data/mockAlerts";
 
 export default function App() {
   const [stocks, setStocks] = useState<Stock[]>([]);
-  const [selectedSymbol, setSelectedSymbol] = useState<string>("RELIANCE");
+  const [selectedSymbol, setSelectedSymbol] = useState<string>("VBL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterMode, setFilterMode] = useState<"ALL" | "WATCHLIST">("ALL");
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -70,6 +70,31 @@ export default function App() {
   // Insights state
   const [stockInsights, setStockInsights] = useState<any>(null);
   const [isInsightsLoading, setIsInsightsLoading] = useState<boolean>(false);
+
+  // Chart timeframe state
+  const [chartRange, setChartRange] = useState<string>("1M");
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [isChartLoading, setIsChartLoading] = useState<boolean>(false);
+
+  // Fetch chart data when selectedSymbol or chartRange changes
+  useEffect(() => {
+    if (!selectedSymbol) return;
+    const fetchChartData = async () => {
+      setIsChartLoading(true);
+      try {
+        const res = await fetch(`/api/stocks/${selectedSymbol}/chart?range=${chartRange}`);
+        if (res.ok) {
+          const data = await res.json();
+          setChartData(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch chart data:", err);
+      } finally {
+        setIsChartLoading(false);
+      }
+    };
+    fetchChartData();
+  }, [selectedSymbol, chartRange]);
 
   // Fetch news for the selected stock
   useEffect(() => {
@@ -238,10 +263,10 @@ export default function App() {
           try {
             setWatchlist(JSON.parse(saved));
           } catch (e) {
-            setWatchlist(["RELIANCE", "HDFCBANK", "TCS"]);
+            setWatchlist(["VBL", "TITAN", "DIXON"]);
           }
         } else {
-          const defaultList = ["RELIANCE", "HDFCBANK", "TCS"];
+          const defaultList = ["VBL", "TITAN", "DIXON"];
           setWatchlist(defaultList);
           localStorage.setItem("watchlist_symbols", JSON.stringify(defaultList));
         }
@@ -738,56 +763,86 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 180-Day Trend Chart */}
-                <div className="h-60 w-full bg-slate-50 rounded-xl p-3 border border-slate-200/60 relative">
-                  <div className="absolute top-3 left-4 z-10">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">180-Day Historical Price Trend (INR)</p>
+                {/* Interactive Timeframe Trend Chart */}
+                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/60 relative flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Historical Price Trend (INR)</p>
+                      <h4 className="text-xs font-bold text-slate-700 mt-0.5">
+                        {activeStock.name} ({activeStock.symbol}) • {chartRange}
+                      </h4>
+                    </div>
+                    
+                    {/* Timeframe selector buttons */}
+                    <div className="flex items-center gap-1 bg-slate-200/60 p-0.5 rounded-lg w-fit">
+                      {["1D", "1W", "1M", "1Y", "5Y", "ALL"].map((r) => (
+                        <button
+                          key={r}
+                          onClick={() => setChartRange(r)}
+                          className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                            chartRange === r
+                              ? "bg-teal-600 text-white shadow-xs"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-300/30"
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart
-                      data={activeStock.history}
-                      margin={{ top: 30, right: 10, left: 0, bottom: 0 }}
-                    >
-                      <defs>
-                        <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0d9488" stopOpacity={0.2}/>
-                          <stop offset="95%" stopColor="#0d9488" stopOpacity={0}/>
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis 
-                        dataKey="date" 
-                        tickLine={false} 
-                        axisLine={false} 
-                        tick={{ fontSize: 9, fill: "#94a3b8" }} 
-                        tickFormatter={(str) => {
-                          const date = new Date(str);
-                          return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-                        }}
-                      />
-                      <YAxis 
-                        domain={["auto", "auto"]}
-                        tickLine={false} 
-                        axisLine={false} 
-                        tick={{ fontSize: 9, fill: "#94a3b8" }}
-                        tickFormatter={(val) => `₹${val.toLocaleString()}`}
-                      />
-                      <Tooltip 
-                        contentStyle={{ backgroundColor: "#0f172a", borderRadius: "8px", border: "none", color: "#fff" }}
-                        labelStyle={{ color: "#94a3b8", fontSize: "10px", fontWeight: "600" }}
-                        itemStyle={{ color: "#2dd4bf", fontSize: "12px", fontWeight: "bold" }}
-                        formatter={(value) => [`₹${parseFloat(value as string).toLocaleString()}`, "Price"]}
-                      />
-                      <Area 
-                        type="monotone" 
-                        dataKey="price" 
-                        stroke="#0d9488" 
-                        strokeWidth={2} 
-                        fillOpacity={1} 
-                        fill="url(#colorPrice)" 
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+
+                  <div className="h-60 w-full relative">
+                    {isChartLoading && (
+                      <div className="absolute inset-0 bg-slate-50/85 backdrop-blur-xs flex items-center justify-center z-10 rounded-xl">
+                        <div className="flex flex-col items-center gap-2">
+                          <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
+                          <span className="text-[10px] font-bold text-teal-700">Loading chart...</span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={chartData.length > 0 ? chartData : activeStock.history}
+                        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                      >
+                        <defs>
+                          <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#0d9488" stopOpacity={0.2}/>
+                            <stop offset="95%" stopColor="#0d9488" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis 
+                          dataKey="date" 
+                          tickLine={false} 
+                          axisLine={false} 
+                          tick={{ fontSize: 9, fill: "#94a3b8" }} 
+                        />
+                        <YAxis 
+                          domain={["auto", "auto"]}
+                          tickLine={false} 
+                          axisLine={false} 
+                          tick={{ fontSize: 9, fill: "#94a3b8" }}
+                          tickFormatter={(val) => `₹${val.toLocaleString()}`}
+                        />
+                        <Tooltip 
+                          contentStyle={{ backgroundColor: "#0f172a", borderRadius: "8px", border: "none", color: "#fff" }}
+                          labelStyle={{ color: "#94a3b8", fontSize: "10px", fontWeight: "600" }}
+                          itemStyle={{ color: "#2dd4bf", fontSize: "12px", fontWeight: "bold" }}
+                          formatter={(value) => [`₹${parseFloat(value as string).toLocaleString()}`, "Price"]}
+                        />
+                        <Area 
+                          type="monotone" 
+                          dataKey="price" 
+                          stroke="#0d9488" 
+                          strokeWidth={2} 
+                          fillOpacity={1} 
+                          fill="url(#colorPrice)" 
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               </div>
 
