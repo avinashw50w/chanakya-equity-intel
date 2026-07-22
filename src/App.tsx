@@ -176,6 +176,31 @@ export default function App() {
         const res = await fetch(`/api/stocks/${selectedSymbol}`);
         if (res.ok) {
           const freshStock = await res.json();
+
+          // Fetch fresh stock-specific corporate actions explicitly
+          try {
+            const caRes = await fetch(`/api/stocks/${selectedSymbol}/corporate-actions`);
+            if (caRes.ok) {
+              const caData = await caRes.json();
+              if (Array.isArray(caData) && caData.length > 0) {
+                freshStock.corporateEvents = caData.map((ca: any) => ({
+                  date: ca.exDate,
+                  title: ca.title,
+                  actionType: ca.actionType,
+                  exDate: ca.exDate,
+                  recordDate: ca.recordDate,
+                  valueOrRatio: ca.valueOrRatio,
+                  impact: ca.impact,
+                  sentiment: ca.sentiment,
+                  explanation: ca.explanation,
+                  description: ca.description
+                }));
+              }
+            }
+          } catch (caErr) {
+            console.error("Failed to fetch corporate actions:", caErr);
+          }
+
           setStocks((prev) => {
             const freshClean = freshStock.symbol.toUpperCase().trim().replace(/\.(NS|BO)$/, "");
             const exists = prev.some(

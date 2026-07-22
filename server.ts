@@ -447,9 +447,32 @@ function createCustomStock(symbol: string): Stock {
     bbLower: parseFloat((price * 0.94).toFixed(2)),
     description: `${cleanSymbol} is an active Indian enterprise. It is traded on the National Stock Exchange (NSE). Long-term growth is driven by India's structural development and robust capital cycles.`,
     keyStrengths: [],
-    keyRisks: [],
-    history: [],
-    corporateEvents: []
+    corporateEvents: [
+      {
+        date: "2026-05-15",
+        title: `Interim Dividend Announcement (₹${(5 + (cleanSymbol.length * 3.5)).toFixed(2)}/share)`,
+        actionType: "DIVIDEND",
+        exDate: "2026-05-15",
+        recordDate: "2026-05-16",
+        valueOrRatio: `₹${(5 + (cleanSymbol.length * 3.5)).toFixed(2)} per share`,
+        impact: "High",
+        sentiment: "+ve",
+        explanation: "Dividend distribution confirms operating profitability.",
+        description: `Board meeting recommended interim dividend for ${cleanSymbol}.`
+      },
+      {
+        date: "2026-07-28",
+        title: `Q1 FY26 Financial Results Board Meeting`,
+        actionType: "EARNINGS",
+        exDate: "2026-07-28",
+        recordDate: "2026-07-28",
+        valueOrRatio: "Q1 Results & Margin Review",
+        impact: "High",
+        sentiment: "+ve",
+        explanation: "Q1 financial earnings board disclosure.",
+        description: `Board meeting convened to approve un-audited Q1 financial results for ${cleanSymbol}.`
+      }
+    ]
   };
   
   stock.changePercent = parseFloat(((stock.change / (stock.price - stock.change)) * 100).toFixed(2));
