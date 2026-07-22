@@ -44,7 +44,12 @@ const KNOWN_ALIASES: Record<string, UpstoxInstrument> = {
   JIOFIN: { key: "NSE_EQ|INE0BF001010", symbol: "JIOFIN", name: "Jio Financial Services Ltd.", price: 330.0 },
   HAL: { key: "NSE_EQ|INE066F01020", symbol: "HAL", name: "Hindustan Aeronautics Limited", price: 4850.0 },
   IRCTC: { key: "NSE_EQ|INE335Y01020", symbol: "IRCTC", name: "Indian Railway Catering & Tourism Corp Ltd", price: 890.0 },
-  BEL: { key: "NSE_EQ|INE263A01024", symbol: "BEL", name: "Bharat Electronics Limited", price: 290.0 }
+  BEL: { key: "NSE_EQ|INE263A01024", symbol: "BEL", name: "Bharat Electronics Limited", price: 290.0 },
+  COFORGE: { key: "NSE_EQ|INE591G01025", symbol: "COFORGE", name: "COFORGE LIMITED", price: 1494.0 },
+  PERSISTENT: { key: "NSE_EQ|INE262H01021", symbol: "PERSISTENT", name: "PERSISTENT SYSTEMS LTD", price: 5219.0 },
+  ANANDRATHI: { key: "NSE_EQ|INE463V01026", symbol: "ANANDRATHI", name: "ANAND RATHI WEALTH LTD", price: 2091.2 },
+  ASTRAL: { key: "NSE_EQ|INE006I01046", symbol: "ASTRAL", name: "ASTRAL LIMITED", price: 322.0 },
+  PIIND: { key: "NSE_EQ|INE603J01030", symbol: "PIIND", name: "PI INDUSTRIES LTD", price: 2681.8 }
 };
 
 let masterInitialized = false;

@@ -48,6 +48,7 @@ export default function App() {
   const [selectedSymbol, setSelectedSymbol] = useState<string>("VBL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [sidebarTab, setSidebarTab] = useState<"watchlist" | "all">("watchlist");
   const [globalAlerts] = useState<GlobalAlert[]>(mockGlobalAlerts);
   
   // Recommendation state
@@ -511,8 +512,11 @@ export default function App() {
 
   const relevantAlerts = getRelevantGlobalAlerts(activeStock);
 
-  // Filter stock catalog
-  const filteredStocks = stocks.filter((s) => {
+  // Filter stocks based on sidebar tab (Watchlist vs All Market Stocks)
+  const watchlistStocks = stocks.filter((s) => isSymbolInWatchlist(s.symbol));
+  const candidateStocks = sidebarTab === "watchlist" ? watchlistStocks : stocks;
+
+  const filteredStocks = candidateStocks.filter((s) => {
     return s.symbol.toLowerCase().includes(searchQuery.toLowerCase()) || 
            s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
            s.sector.toLowerCase().includes(searchQuery.toLowerCase());
@@ -691,13 +695,32 @@ export default function App() {
               )}
             </div>
 
-            {/* Watchlist Section Header */}
-            <div className="flex items-center justify-between px-1 py-1">
-              <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 uppercase tracking-wider">
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                Watchlist ({filteredStocks.length})
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono">Real-time NSE</span>
+            {/* Watchlist & All Market Stocks Filter Tabs */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full">
+                <button
+                  onClick={() => setSidebarTab("watchlist")}
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    sidebarTab === "watchlist"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  <Star className={`w-3.5 h-3.5 ${sidebarTab === "watchlist" ? "fill-amber-400 text-amber-500" : "text-slate-400"}`} />
+                  <span>Watchlist ({watchlistStocks.length})</span>
+                </button>
+                <button
+                  onClick={() => setSidebarTab("all")}
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    sidebarTab === "all"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5 text-teal-600" />
+                  <span>All Market ({stocks.length})</span>
+                </button>
+              </div>
             </div>
 
             {/* Catalog List */}
@@ -710,35 +733,50 @@ export default function App() {
                     exit={{ opacity: 0 }}
                     className="py-8 px-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/50"
                   >
-                    <p className="text-xs text-slate-500 font-bold">No match found for "{searchQuery}"</p>
-                    <p className="text-[10px] text-slate-400 mt-1">You can dynamically add this as a new NSE stock!</p>
-                    <button
-                      onClick={async () => {
-                        const symbolValue = searchQuery.toUpperCase().trim();
-                        try {
-                          const res = await fetch("/api/stocks/add", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ symbol: symbolValue })
-                          });
-                          if (res.ok) {
-                            const newStock = await res.json();
-                            setStocks(prev => {
-                              if (prev.some(s => s.symbol === newStock.symbol)) return prev;
-                              return [...prev, newStock];
-                            });
-                            setSelectedSymbol(newStock.symbol);
-                            setRecommendationResult(null);
-                            setSearchQuery("");
-                          }
-                        } catch (err) {
-                          console.error("Error adding symbol:", err);
-                        }
-                      }}
-                      className="mt-3 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold rounded-lg transition-colors cursor-pointer w-full"
-                    >
-                      + Add "{searchQuery.toUpperCase()}" to NSE Catalog
-                    </button>
+                    {sidebarTab === "watchlist" && !searchQuery ? (
+                      <>
+                        <p className="text-xs text-slate-600 font-bold">Your Watchlist is empty</p>
+                        <p className="text-[10px] text-slate-400 mt-1">Switch to "All Market" tab or search to add stocks to your Watchlist.</p>
+                        <button
+                          onClick={() => setSidebarTab("all")}
+                          className="mt-3 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer w-full"
+                        >
+                          Browse All Market Stocks ({stocks.length})
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs text-slate-500 font-bold">No match found for "{searchQuery}"</p>
+                        <p className="text-[10px] text-slate-400 mt-1">You can dynamically add this as a new NSE stock!</p>
+                        <button
+                          onClick={async () => {
+                            const symbolValue = searchQuery.toUpperCase().trim();
+                            try {
+                              const res = await fetch("/api/stocks/add", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ symbol: symbolValue })
+                              });
+                              if (res.ok) {
+                                const newStock = await res.json();
+                                setStocks(prev => {
+                                  if (prev.some(s => s.symbol === newStock.symbol)) return prev;
+                                  return [...prev, newStock];
+                                });
+                                setSelectedSymbol(newStock.symbol);
+                                setRecommendationResult(null);
+                                setSearchQuery("");
+                              }
+                            } catch (err) {
+                              console.error("Error adding symbol:", err);
+                            }
+                          }}
+                          className="mt-3 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold rounded-lg transition-colors cursor-pointer w-full"
+                        >
+                          + Add "{searchQuery.toUpperCase()}" to NSE Catalog
+                        </button>
+                      </>
+                    )}
                   </motion.div>
                 ) : (
                   filteredStocks.map((stock) => {
