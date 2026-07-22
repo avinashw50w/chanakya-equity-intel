@@ -47,6 +47,10 @@ export interface Stock {
   corporateEvents: { 
     date: string; 
     title: string; 
+    actionType?: "DIVIDEND" | "SPLIT" | "BONUS" | "RIGHTS" | "EARNINGS" | "AGM";
+    exDate?: string;
+    recordDate?: string;
+    valueOrRatio?: string;
     impact: "High" | "Medium" | "Low"; 
     sentiment: "+ve" | "-ve" | "neutral";
     explanation: string;
@@ -62,7 +66,39 @@ export interface Stock {
     sentiment: "+ve" | "-ve" | "neutral";
     explanation: string;
   }[];
-  isAIGenerated?: boolean;
+
+  // Upstox Instrument Metadata
+  upstoxKey?: string;
+  instrumentType?: string;
+}
+
+export interface UpstoxCorporateAction {
+  id: string;
+  symbol: string;
+  companyName?: string;
+  actionType: "DIVIDEND" | "SPLIT" | "BONUS" | "RIGHTS" | "EARNINGS" | "AGM";
+  title: string;
+  exDate: string;
+  recordDate?: string;
+  valueOrRatio?: string;
+  impact: "High" | "Medium" | "Low";
+  sentiment: "+ve" | "-ve" | "neutral";
+  description: string;
+  explanation: string;
+}
+
+export interface UpstoxApiStatus {
+  connected: boolean;
+  provider: "Upstox API v2";
+  apiVersion: "v2";
+  features: {
+    marketQuotes: boolean;
+    historicalCandles: boolean;
+    corporateActions: boolean;
+    marketNews: boolean;
+    instrumentSearch: boolean;
+  };
+  tokenConfigured: boolean;
 }
 
 export interface RecommendationAnalysis {
